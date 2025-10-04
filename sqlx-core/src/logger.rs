@@ -66,6 +66,7 @@ pub struct QueryLogger<'q> {
     rows_affected: u64,
     start: Instant,
     settings: LogSettings,
+    arguments: Option<String>,
 }
 
 impl<'q> QueryLogger<'q> {
@@ -76,6 +77,7 @@ impl<'q> QueryLogger<'q> {
             rows_affected: 0,
             start: Instant::now(),
             settings,
+            arguments: None,
         }
     }
 
@@ -85,6 +87,10 @@ impl<'q> QueryLogger<'q> {
 
     pub fn increase_rows_affected(&mut self, n: u64) {
         self.rows_affected += n;
+    }
+
+    pub fn set_arguments(&mut self, arguments: String) {
+        self.arguments = Some(arguments);
     }
 
     pub fn finish(&self) {
@@ -104,35 +110,18 @@ impl<'q> QueryLogger<'q> {
             let log_is_enabled = log::log_enabled!(target: "sqlx::query", log_level)
                 || private_tracing_dynamic_enabled!(target: "sqlx::query", tracing_level);
             if log_is_enabled {
-                let mut summary = parse_query_summary(self.sql);
-
-                let sql = if summary != self.sql {
-                    summary.push_str(" …");
-                    format!(
-                        "\n\n{}\n",
-                        self.sql /*
-                                 sqlformat::format(
-                                     self.sql,
-                                     &sqlformat::QueryParams::None,
-                                     sqlformat::FormatOptions::default()
-                                 )*/
-                    )
-                } else {
-                    String::new()
-                };
-
                 if was_slow {
                     private_tracing_dynamic_event!(
                         target: "sqlx::query",
                         tracing_level,
-                        summary,
-                        db.statement = sql,
+                        db.statement = self.sql,
+                        db.arguments = self.arguments,
                         rows_affected = self.rows_affected,
                         rows_returned = self.rows_returned,
                         // Human-friendly - includes units (usually ms). Also kept for backward compatibility
                         ?elapsed,
                         // Search friendly - numeric
-                        elapsed_secs = elapsed.as_secs_f64(),
+                        // elapsed_secs = elapsed.as_secs_f64(),
                         // When logging to JSON, one can trigger alerts from the presence of this field.
                         slow_threshold=?self.settings.slow_statements_duration,
                         // Make sure to use "slow" in the message as that's likely
@@ -143,14 +132,14 @@ impl<'q> QueryLogger<'q> {
                     private_tracing_dynamic_event!(
                         target: "sqlx::query",
                         tracing_level,
-                        summary,
-                        db.statement = sql,
+                        db.statement = self.sql,
+                        db.arguments = self.arguments,
                         rows_affected = self.rows_affected,
                         rows_returned = self.rows_returned,
                         // Human-friendly - includes units (usually ms). Also kept for backward compatibility
                         ?elapsed,
                         // Search friendly - numeric
-                        elapsed_secs = elapsed.as_secs_f64(),
+                        // elapsed_secs = elapsed.as_secs_f64(),
                     );
                 }
             }
@@ -162,12 +151,4 @@ impl<'q> Drop for QueryLogger<'q> {
     fn drop(&mut self) {
         self.finish();
     }
-}
-
-pub fn parse_query_summary(sql: &str) -> String {
-    // For now, just take the first 4 words
-    sql.split_whitespace()
-        .take(4)
-        .collect::<Vec<&str>>()
-        .join(" ")
 }

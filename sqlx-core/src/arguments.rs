@@ -19,7 +19,7 @@ pub trait Arguments<'q>: Send + Sized + Default {
     /// Add the value to the end of the arguments.
     fn add<T>(&mut self, value: T) -> Result<(), BoxDynError>
     where
-        T: 'q + Encode<'q, Self::Database> + Type<Self::Database>;
+        T: 'q + Encode<'q, Self::Database> + Type<Self::Database> + fmt::Debug;
 
     /// The number of arguments that were already added.
     fn len(&self) -> usize;

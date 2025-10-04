@@ -410,28 +410,10 @@ impl<'q, R: Debug, S: Debug + DebugDiff, P: Debug> QueryPlanLogger<'q, R, S, P> 
             return;
         }
 
-        let mut summary = parse_query_summary(self.sql);
-
-        let sql = if summary != self.sql {
-            summary.push_str(" …");
-            format!(
-                "\n\n{}\n",
-                self.sql /*
-                         sqlformat::format(
-                             self.sql,
-                             &sqlformat::QueryParams::None,
-                             sqlformat::FormatOptions::default()
-                         )
-                         */
-            )
-        } else {
-            String::new()
-        };
-
         sqlx_core::private_tracing_dynamic_event!(
             target: "sqlx::explain",
             tracing::Level::TRACE,
-            "{}; program:\n{}\n\n{:?}", summary, self, sql
+            "program:\n{}\n\n{:?}", self, self.sql
         );
     }
 }

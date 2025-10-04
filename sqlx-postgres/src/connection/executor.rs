@@ -204,6 +204,10 @@ impl PgConnection {
     ) -> Result<impl Stream<Item = Result<Either<PgQueryResult, PgRow>, Error>> + 'e, Error> {
         let mut logger = QueryLogger::new(query, self.inner.log_settings.clone());
 
+        if let Some(arguments) = &arguments {
+            logger.set_arguments(arguments.format_for_logging());
+        }
+
         // before we continue, wait until we are "ready" to accept more queries
         self.wait_until_ready().await?;
 

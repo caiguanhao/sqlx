@@ -1869,7 +1869,7 @@ async fn it_encodes_custom_array_issue_1504() -> anyhow::Result<()> {
 
 #[sqlx_macros::test]
 async fn test_issue_1254() -> anyhow::Result<()> {
-    #[derive(sqlx::Type)]
+    #[derive(sqlx::Type, Debug)]
     #[sqlx(type_name = "pair")]
     struct Pair {
         one: i32,
@@ -1877,7 +1877,7 @@ async fn test_issue_1254() -> anyhow::Result<()> {
     }
 
     // array for custom type is not supported, use wrapper
-    #[derive(sqlx::Type)]
+    #[derive(sqlx::Type, Debug)]
     #[sqlx(type_name = "_pair")]
     struct Pairs(Vec<Pair>);
 

@@ -1,3 +1,17 @@
+This is a fork of SQLx v0.8.6 with the following enhancements:
+
+- **SQL Query Squishing**: Implemented Rails-style squish functionality that collapses whitespace in SQL macros to single spaces, ensuring cleaner one-line log entries
+- **Parameter Debug Logging**: Added `Debug` trait requirement for query parameters, enabling comprehensive logging of database arguments for improved debugging and monitoring
+
+Only PostgreSQL is tested:
+
+```
+# psql -c 'create database sqlx' && psql sqlx < tests/postgres/setup.sql
+DATABASE_URL="postgres://localhost/sqlx" cargo test --no-default-features --features any,postgres,macros,_unstable-all-types,runtime-tokio,tls-native-tls
+```
+
+---
+
 <h1 align="center">SQLx</h1>
 <div align="center">
  <strong>

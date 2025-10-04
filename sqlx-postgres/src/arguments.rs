@@ -78,13 +78,25 @@ pub struct PgArguments {
 
     // Buffer of encoded bind parameters
     pub(crate) buffer: PgArgumentBuffer,
+
+    // Debug representations of bind parameters captured at encode-time
+    pub(crate) debug_values: Vec<String>,
 }
 
 impl PgArguments {
     pub(crate) fn add<'q, T>(&mut self, value: T) -> Result<(), BoxDynError>
     where
-        T: Encode<'q, Postgres> + Type<Postgres>,
+        T: Encode<'q, Postgres> + Type<Postgres> + fmt::Debug,
     {
+        let mut debug_value = format!("{:?}", value);
+        const MAX: usize = 100;
+        if debug_value.len() > MAX && debug_value.starts_with('"') && debug_value.ends_with('"') {
+            let inner = &debug_value[1..debug_value.len() - 1];
+            let mut truncated: String = inner.chars().take(MAX.saturating_sub(3)).collect::<String>();
+            truncated.push_str("...");
+            debug_value = format!("\"{}\"", truncated);
+        }
+
         let type_info = value.produces().unwrap_or_else(T::type_info);
 
         let buffer_snapshot = self.buffer.snapshot();
@@ -101,8 +113,25 @@ impl PgArguments {
         self.types.push(type_info);
         // increment the number of arguments we are tracking
         self.buffer.count += 1;
+        self.debug_values.push(debug_value);
 
         Ok(())
+    }
+
+    pub fn format_for_logging(&self) -> String {
+        if self.debug_values.is_empty() {
+            return "[]".to_string();
+        }
+
+        let mut result = String::from("[");
+        for (idx, value) in self.debug_values.iter().enumerate() {
+            if idx > 0 {
+                result.push_str(", ");
+            }
+            result.push_str(value);
+        }
+        result.push(']');
+        result
     }
 
     // Apply patches
@@ -144,11 +173,12 @@ impl<'q> Arguments<'q> for PgArguments {
     fn reserve(&mut self, additional: usize, size: usize) {
         self.types.reserve(additional);
         self.buffer.reserve(size);
+        self.debug_values.reserve(additional);
     }
 
     fn add<T>(&mut self, value: T) -> Result<(), BoxDynError>
     where
-        T: Encode<'q, Self::Database> + Type<Self::Database>,
+        T: Encode<'q, Self::Database> + Type<Self::Database> + fmt::Debug,
     {
         self.add(value)
     }

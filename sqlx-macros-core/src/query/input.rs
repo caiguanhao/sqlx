@@ -97,8 +97,11 @@ impl Parse for QueryMacroInput {
 
         let file_path = src.file_path(src_span)?;
 
+        let sql = src.resolve(src_span)?;
+        let sql = squish_string(&sql);
+
         Ok(QueryMacroInput {
-            sql: src.resolve(src_span)?,
+            sql,
             src_span,
             record_type,
             arg_exprs,
@@ -152,4 +155,36 @@ fn read_file_src(source: &str, source_span: Span) -> syn::Result<String> {
             ),
         )
     })
+}
+
+/// Custom strip function that removes leading and trailing whitespace including null characters.
+///
+/// This function behaves similarly to Ruby's strip() but with broader Unicode support:
+/// - Ruby's strip() removes: null, horizontal tab, line feed, vertical tab, form feed, carriage return, space
+/// - This function removes all of the above PLUS Unicode whitespace characters that Ruby wouldn't touch:
+///   - Non-breaking space (\u{00A0})
+///   - Em space (\u{2003})
+///   - Zero-width space (\u{200B})
+///   - And many other Unicode whitespace characters
+fn strip(s: &str) -> &str {
+    s.trim_matches(|c: char| c.is_whitespace() || c == '\0')
+}
+
+fn squish_string(s: &str) -> String {
+    let mut result = String::new();
+    let mut prev_was_whitespace = false;
+
+    for ch in s.chars() {
+        if ch.is_whitespace() {
+            if !prev_was_whitespace {
+                result.push(' ');
+                prev_was_whitespace = true;
+            }
+        } else {
+            result.push(ch);
+            prev_was_whitespace = false;
+        }
+    }
+
+    strip(&result).to_string()
 }
