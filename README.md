@@ -2,6 +2,7 @@ This is a fork of SQLx v0.8.6 with the following enhancements:
 
 - **SQL Query Squishing**: Implemented Rails-style squish functionality that collapses whitespace in SQL macros to single spaces, ensuring cleaner one-line log entries
 - **Parameter Debug Logging**: Added `Debug` trait requirement for query parameters, enabling comprehensive logging of database arguments for improved debugging and monitoring
+- **Jsonb Derive**: Added `#[derive(Jsonb)]`. No need to use [sqlx::types::Json<T>](https://docs.rs/sqlx/0.8.6/sqlx/types/struct.Json.html).
 
 Only PostgreSQL is tested:
 

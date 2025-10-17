@@ -74,7 +74,7 @@ pub extern crate sqlx_macros;
 // derives
 #[cfg(feature = "derive")]
 #[doc(hidden)]
-pub use sqlx_macros::{FromRow, Type};
+pub use sqlx_macros::{FromRow, Type, Jsonb};
 
 // We can't do our normal facade approach with an attribute, but thankfully we can now
 // have docs out-of-line quite easily.
